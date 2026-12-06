@@ -1,6 +1,6 @@
 # Zyntara A.I. — Hotel Business Management Platform
 
-3rd-year mini project. Zyntara A.I. is an AI-powered platform for hotel management. It has two parts:
+ Zyntara A.I. is an AI-powered platform for hotel management. It has two parts:
 
 | Part | Folder | Stack | Purpose |
 |------|--------|-------|---------|
@@ -113,4 +113,4 @@ CORS allows `http://localhost:5173`, which is the Vite dev server.
 - Rotate any API key that was ever committed or shared.
 
 ## Author
-Priyanshu Pandey — 3rd Year Mini Project
+Priyanshu Pandey , Shubhi Dikshit

@@ -5,6 +5,7 @@ from database.conncetion import SessionLocal
 from repositories.room_repo import RoomRepository
 from repositories.reservation_repo import ReservationRepository
 from services.availibilty_service import AvailabilityService
+from services.booking_service import UNBOOKABLE_ROOM_STATUSES
 
 class DateEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -43,8 +44,10 @@ def find_available_rooms_tool(check_in_str: str, check_out_str: str) -> str:
             
             # 5. Business Logic Loop: Check availability for each room
             for room in all_rooms:
-                if room.get("status") != "Available":
-                    continue  # Skips this room completely
+                # Skip only rooms taken out of service; date conflicts are handled
+                # by the reservation check below (room.status is not per-date).
+                if room.get("status") in UNBOOKABLE_ROOM_STATUSES:
+                    continue
                 # room is a dict because you built tables manually
                 room_id = room["id"]
                 

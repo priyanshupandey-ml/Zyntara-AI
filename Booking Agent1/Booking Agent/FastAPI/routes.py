@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from database.conncetion import SessionLocal
-from services.booking_service import BookingService
+from services.booking_service import BookingService, UNBOOKABLE_ROOM_STATUSES
 from repositories.room_repo import RoomRepository
 from repositories.reservation_repo import ReservationRepository
 from services.availibilty_service import AvailabilityService
@@ -34,7 +34,7 @@ def check_availability(payload: AvailabilityRequest):
 
             available_rooms = []
             for room in room_repo.get_all():
-                if room.get("status") != "Available":
+                if room.get("status") in UNBOOKABLE_ROOM_STATUSES:
                     continue
                 room_id = room["id"]
                 if availability_service.is_room_available(room_id, payload.check_in, payload.check_out):

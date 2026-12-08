@@ -22,7 +22,7 @@ class ReservationRepository:
             SELECT id, booking_status FROM reservations
             WHERE room_id = :room_id
               AND booking_status != 'Cancelled'
-              AND (check_in <= :check_out AND check_out >= :check_in);
+              AND (check_in < :check_out AND check_out > :check_in);
         """)
         result = self.db.execute(sql, {"room_id": room_id, "check_in": check_in, "check_out": check_out}).mappings().all()
         return [dict(row) for row in result]

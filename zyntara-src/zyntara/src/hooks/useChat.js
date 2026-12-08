@@ -1,59 +1,54 @@
 import { useState, useCallback } from "react";
-import { callClaude } from "../services/claudeApi";
+import { sendChatMessage } from "../services/chatApi";
 
-const timeFmt = () =>
+// ─── useChat ──────────────────────────────────────────────────────────────────
+// Owns per-agent conversations, the loading flag and the send logic.
+// Returns: { conversations, loading, sendMessage(text, agent), clearChat(agentId) }
+
+const timestamp = () =>
   new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 export function useChat(agents) {
-  const initialConvos = Object.fromEntries(agents.map(a => [a.id, []]));
-  const [conversations, setConversations] = useState(initialConvos);
+  const [conversations, setConversations] = useState(() =>
+    Object.fromEntries(agents.map((a) => [a.id, []]))
+  );
   const [loading, setLoading] = useState(false);
 
-  const sendMessage = useCallback(async (text, agent) => {
-    if (!text.trim() || loading) return;
-
-    const userMsg = { role: "user", content: text, time: timeFmt() };
-    const updatedMsgs = [...(conversations[agent.id] || []), userMsg];
-
-    setConversations(prev => ({ ...prev, [agent.id]: updatedMsgs }));
-    setLoading(true);
-
-    const placeholder = { role: "assistant", content: "", time: timeFmt(), streaming: true };
-    setConversations(prev => ({
+  const appendMessage = useCallback((agentId, message) => {
+    setConversations((prev) => ({
       ...prev,
-      [agent.id]: [...updatedMsgs, placeholder],
+      [agentId]: [...(prev[agentId] || []), message],
     }));
-
-    try {
-      const apiMsgs = updatedMsgs.map(m => ({ role: m.role, content: m.content }));
-      await callClaude(apiMsgs, agent.systemPrompt, (partial) => {
-        setConversations(prev => {
-          const cur = [...prev[agent.id]];
-          cur[cur.length - 1] = { ...cur[cur.length - 1], content: partial };
-          return { ...prev, [agent.id]: cur };
-        });
-      });
-      setConversations(prev => {
-        const cur = [...prev[agent.id]];
-        cur[cur.length - 1] = { ...cur[cur.length - 1], streaming: false };
-        return { ...prev, [agent.id]: cur };
-      });
-    } catch (err) {
-      setConversations(prev => {
-        const cur = [...prev[agent.id]];
-        cur[cur.length - 1] = { ...cur[cur.length - 1], content: `⚠ Error: ${err.message}`, streaming: false };
-        return { ...prev, [agent.id]: cur };
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [conversations, loading]);
-
-  const clearChat = useCallback((agentId) => {
-    setConversations(prev => ({ ...prev, [agentId]: [] }));
   }, []);
 
-  // return { conversations, loading, sendMessage, clearChat };
-  return { conversations, loading, setConversations, setLoading, sendMessage, clearChat }; //Replaced code 
+  const sendMessage = useCallback(
+    async (text, agent) => {
+      const content = text.trim();
+      if (!content || loading) return;
 
+      setLoading(true);
+      appendMessage(agent.id, { role: "user", content, time: timestamp() });
+
+      try {
+        const reply = await sendChatMessage(content, agent.id);
+        appendMessage(agent.id, { role: "assistant", content: reply, time: timestamp() });
+      } catch (error) {
+        console.error("Chat request failed:", error);
+        appendMessage(agent.id, {
+          role: "assistant",
+          content: `⚠ Connection Error: ${error.message}`,
+          time: timestamp(),
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loading, appendMessage]
+  );
+
+  const clearChat = useCallback((agentId) => {
+    setConversations((prev) => ({ ...prev, [agentId]: [] }));
+  }, []);
+
+  return { conversations, loading, sendMessage, clearChat };
 }

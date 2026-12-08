@@ -1,18 +1,12 @@
 import { useState } from "react";
 import { COLORS } from "../../constants/theme";
-import { AGENTS } from "../../constants/agents";
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
-// Left panel: brand logo, new-chat button, scrollable history list, user footer.
+// Left panel: brand logo, new-chat button, user footer.
 // Props:
-//   history       – array of { id, agent, title, time, preview }
-//   activeHistId  – currently selected history item id
-//   onSelect      – called with a history item when clicked
-//   onNew         – called when "+ New Conversation" is pressed
+//   onNew – called when "+ New Conversation" is pressed
 
-const agentMap = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
-
-export default function Sidebar({ history, activeHistId, onSelect, onNew }) {
+export default function Sidebar({ onNew }) {
   return (
     <aside
       style={{
@@ -42,8 +36,7 @@ export default function Sidebar({ history, activeHistId, onSelect, onNew }) {
 
       <SidebarBrand />
       <NewChatButton onNew={onNew} />
-      <HistoryLabel />
-      <HistoryList history={history} activeHistId={activeHistId} onSelect={onSelect} />
+      <div style={{ flex: 1 }} />
       <UserFooter />
     </aside>
   );
@@ -134,101 +127,6 @@ function NewChatButton({ onNew }) {
         <span style={{ fontSize: 17, lineHeight: 1 }}>+</span>
         New Conversation
       </button>
-    </div>
-  );
-}
-
-// ── History Label ──────────────────────────────────────────────────────────────
-function HistoryLabel() {
-  return (
-    <div
-      style={{
-        fontSize: 9,
-        color: COLORS.muted,
-        letterSpacing: 1.5,
-        fontWeight: 700,
-        padding: "8px 16px 4px",
-        textTransform: "uppercase",
-      }}
-    >
-      Recent
-    </div>
-  );
-}
-
-// ── History List ───────────────────────────────────────────────────────────────
-function HistoryList({ history, activeHistId, onSelect }) {
-  return (
-    <div style={{ flex: 1, overflowY: "auto", padding: "2px 8px" }}>
-      {history.map((item) => (
-        <HistoryItem
-          key={item.id}
-          item={item}
-          isActive={activeHistId === item.id}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ── HistoryItem ────────────────────────────────────────────────────────────────
-function HistoryItem({ item, isActive, onSelect }) {
-  const [hover, setHover] = useState(false);
-  const agent = agentMap[item.agent];
-
-  return (
-    <div
-      onClick={() => onSelect(item)}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        padding: "9px 10px",
-        borderRadius: 10,
-        marginBottom: 3,
-        cursor: "pointer",
-        background: isActive
-          ? `${agent?.color}18`
-          : hover
-          ? "#1E2A4555"
-          : "transparent",
-        border: `1px solid ${isActive ? agent?.color + "44" : "transparent"}`,
-        transition: "all 0.18s",
-      }}
-    >
-      {/* Row: icon + title + time */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
-        <span style={{ fontSize: 12 }}>{agent?.icon}</span>
-        <span
-          style={{
-            fontSize: 11,
-            fontWeight: 600,
-            color: isActive ? agent?.accent : COLORS.text,
-            flex: 1,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {item.title}
-        </span>
-        <span style={{ fontSize: 10, color: COLORS.muted, flexShrink: 0 }}>
-          {item.time}
-        </span>
-      </div>
-      {/* Preview line */}
-      <div
-        style={{
-          fontSize: 11,
-          color: COLORS.muted,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          paddingLeft: 18,
-        }}
-      >
-        {item.preview}
-      </div>
     </div>
   );
 }
